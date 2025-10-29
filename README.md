@@ -55,4 +55,4 @@ python app/demo.py
 
 ## 👤 Author
 
-[Your Name] - [LinkedIn] - [GitHub]
+[Ritu Sharma] - [RituSharma-08]
