@@ -1,0 +1,7 @@
+pip install torch transformers datasets
+pip install gradio pandas numpy matplotlib seaborn
+pip install scikit-learn tensorboard
+
+
+
+

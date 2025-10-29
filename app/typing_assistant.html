@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Typing Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .typing-area {
+            padding: 30px;
+        }
+
+        .text-input-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        #textInput {
+            width: 100%;
+            min-height: 150px;
+            padding: 20px;
+            font-size: 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            resize: vertical;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            line-height: 1.6;
+        }
+
+        #textInput:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .suggestions-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            min-height: 100px;
+        }
+
+        .suggestions-title {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .suggestion-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .suggestion-chip {
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .suggestion-chip:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+        }
+
+        .suggestion-chip.spell-correction {
+            border-color: #e74c3c;
+            color: #e74c3c;
+        }
+
+        .suggestion-chip.spell-correction:hover {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .probability {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 30px;
+            font-style: italic;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .icon {
+            font-size: 1.2em;
+        }
+
+        .settings {
+            padding: 0 30px 30px 30px;
+        }
+
+        .setting-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .setting-label {
+            font-weight: 500;
+            color: #333;
+        }
+
+        input[type="range"] {
+            width: 200px;
+            cursor: pointer;
+        }
+
+        input[type="checkbox"] {
+            width: 50px;
+            height: 25px;
+            cursor: pointer;
+        }
+
+        .word-count-info {
+            text-align: right;
+            color: #999;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 1.5em;
+            }
+
+            .suggestion-chip {
+                padding: 10px 15px;
+                font-size: 14px;
+            }
+
+            .stat-value {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⌨️ AI Typing Assistant</h1>
+            <p>Real-time word suggestions & spell checking powered by GPT-2</p>
+        </div>
+
+        <div class="typing-area">
+            <div class="text-input-wrapper">
+                <textarea 
+                    id="textInput" 
+                    placeholder="Start typing and watch the magic happen... Try typing 'The weather today is' or make a spelling mistake like 'recieve'"
+                    spellcheck="false"
+                ></textarea>
+                <div class="word-count-info">
+                    <span id="wordCount">0 words</span> | <span id="charCount">0 characters</span>
+                </div>
+            </div>
+
+            <div class="suggestions-container" id="suggestionsContainer">
+                <div class="suggestions-title">
+                    <span class="icon">💡</span>
+                    <span>Smart Suggestions</span>
+                </div>
+                <div class="empty-state">Start typing to see suggestions...</div>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="suggestionsCount">0</div>
+                    <div class="stat-label">Suggestions Made</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="correctionsCount">0</div>
+                    <div class="stat-label">Corrections</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="wordsAccepted">0</div>
+                    <div class="stat-label">Words Accepted</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="settings">
+            <div class="setting-item">
+                <span class="setting-label">Number of Suggestions</span>
+                <input type="range" id="numSuggestions" min="3" max="8" value="5" 
+                       oninput="document.getElementById('numSuggestionsValue').textContent = this.value">
+                <span id="numSuggestionsValue">5</span>
+            </div>
+            <div class="setting-item">
+                <span class="setting-label">Spell Check</span>
+                <input type="checkbox" id="spellCheck" checked>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Simulated GPT-2 model (in real implementation, this would call your backend)
+        const commonWords = {
+            'the': ['weather', 'best', 'quick', 'future', 'world', 'most', 'only', 'first'],
+            'weather': ['is', 'today', 'forecast', 'was', 'will', 'looks', 'seems'],
+            'today': ['is', 'was', 'will', 'looks', 'seems', 'feels', 'has'],
+            'is': ['very', 'quite', 'really', 'a', 'the', 'not', 'going', 'being'],
+            'machine': ['learning', 'code', 'generated', 'intelligence', 'vision', 'translation'],
+            'learning': ['is', 'algorithms', 'models', 'techniques', 'process', 'can', 'helps'],
+            'i': ['am', 'was', 'will', 'have', 'can', 'love', 'think', 'believe'],
+            'love': ['to', 'you', 'this', 'how', 'that', 'when', 'it', 'the'],
+            'to': ['be', 'the', 'a', 'make', 'get', 'see', 'do', 'go'],
+            'artificial': ['intelligence', 'neural', 'networks', 'systems'],
+            'intelligence': ['is', 'has', 'can', 'will', 'systems', 'research'],
+            'in': ['the', 'a', 'this', 'my', 'our', 'order', 'fact', 'general'],
+            'a': ['new', 'great', 'good', 'very', 'little', 'big', 'small', 'few'],
+            'future': ['of', 'is', 'will', 'looks', 'seems', 'holds', 'depends'],
+            'of': ['the', 'a', 'this', 'all', 'course', 'them', 'us', 'life']
+        };
+
+        // Common spelling mistakes
+        const spellingCorrections = {
+            'recieve': 'receive',
+            'occured': 'occurred',
+            'seperate': 'separate',
+            'definately': 'definitely',
+            'achive': 'achieve',
+            'beleive': 'believe',
+            'wierd': 'weird',
+            'begining': 'beginning',
+            'untill': 'until',
+            'tommorrow': 'tomorrow',
+            'neccessary': 'necessary',
+            'occassion': 'occasion',
+            'accomodate': 'accommodate',
+            'embarass': 'embarrass',
+            'goverment': 'government',
+            'enviroment': 'environment',
+            'restaraunt': 'restaurant',
+            'calender': 'calendar',
+            'gaurd': 'guard',
+            'succesful': 'successful'
+        };
+
+        let stats = {
+            suggestions: 0,
+            corrections: 0,
+            wordsAccepted: 0
+        };
+
+        const textInput = document.getElementById('textInput');
+        const suggestionsContainer = document.getElementById('suggestionsContainer');
+        let debounceTimer;
+
+        // Update word and character count
+        function updateCounts() {
+            const text = textInput.value.trim();
+            const words = text ? text.split(/\s+/).length : 0;
+            const chars = textInput.value.length;
+            
+            document.getElementById('wordCount').textContent = `${words} word${words !== 1 ? 's' : ''}`;
+            document.getElementById('charCount').textContent = `${chars} character${chars !== 1 ? 's' : ''}`;
+        }
+
+        // Get the last word being typed
+        function getLastWord() {
+            const text = textInput.value;
+            const cursorPos = textInput.selectionStart;
+            const textBeforeCursor = text.substring(0, cursorPos);
+            const words = textBeforeCursor.trim().split(/\s+/);
+            return words[words.length - 1].toLowerCase();
+        }
+
+        // Get context (previous word)
+        function getContext() {
+            const text = textInput.value;
+            const cursorPos = textInput.selectionStart;
+            const textBeforeCursor = text.substring(0, cursorPos);
+            const words = textBeforeCursor.trim().split(/\s+/);
+            if (words.length >= 2) {
+                return words[words.length - 2].toLowerCase();
+            }
+            return '';
+        }
+
+        // Generate suggestions
+        function generateSuggestions() {
+            const lastWord = getLastWord();
+            const context = getContext();
+            const numSuggestions = parseInt(document.getElementById('numSuggestions').value);
+            const spellCheckEnabled = document.getElementById('spellCheck').checked;
+
+            let suggestions = [];
+            let spellCorrection = null;
+
+            // Check for spelling mistakes
+            if (spellCheckEnabled && lastWord.length > 2) {
+                if (spellingCorrections[lastWord]) {
+                    spellCorrection = spellingCorrections[lastWord];
+                }
+            }
+
+            // Get contextual suggestions
+            if (context && commonWords[context]) {
+                suggestions = commonWords[context].slice(0, numSuggestions);
+            } else if (lastWord && commonWords[lastWord]) {
+                suggestions = commonWords[lastWord].slice(0, numSuggestions);
+            } else {
+                // Default suggestions
+                suggestions = ['is', 'the', 'and', 'to', 'of', 'a', 'in', 'that'].slice(0, numSuggestions);
+            }
+
+            // Generate random probabilities for demo
+            suggestions = suggestions.map(word => ({
+                word: word,
+                probability: Math.random() * 0.5 + 0.3 // 30-80%
+            }));
+
+            // Sort by probability
+            suggestions.sort((a, b) => b.probability - a.probability);
+
+            return { suggestions, spellCorrection };
+        }
+
+        // Display suggestions
+        function displaySuggestions() {
+            const { suggestions, spellCorrection } = generateSuggestions();
+            
+            let html = '<div class="suggestions-title"><span class="icon">💡</span><span>Smart Suggestions</span></div>';
+            html += '<div class="suggestion-chips">';
+
+            // Add spell correction first if available
+            if (spellCorrection) {
+                html += `
+                    <div class="suggestion-chip spell-correction" onclick="acceptSuggestion('${spellCorrection}', true)">
+                        <span>✏️ ${spellCorrection}</span>
+                        <span class="probability">(correction)</span>
+                    </div>
+                `;
+            }
+
+            // Add word suggestions
+            if (suggestions.length > 0) {
+                suggestions.forEach(item => {
+                    const percentage = (item.probability * 100).toFixed(0);
+                    html += `
+                        <div class="suggestion-chip" onclick="acceptSuggestion('${item.word}', false)">
+                            <span>${item.word}</span>
+                            <span class="probability">${percentage}%</span>
+                        </div>
+                    `;
+                });
+            } else {
+                html += '<div class="empty-state">Keep typing...</div>';
+            }
+
+            html += '</div>';
+            suggestionsContainer.innerHTML = html;
+
+            if (suggestions.length > 0 || spellCorrection) {
+                stats.suggestions++;
+                updateStats();
+            }
+        }
+
+        // Accept a suggestion
+        function acceptSuggestion(word, isCorrection) {
+            const text = textInput.value;
+            const cursorPos = textInput.selectionStart;
+            const textBeforeCursor = text.substring(0, cursorPos);
+            const textAfterCursor = text.substring(cursorPos);
+            
+            // Replace the last word
+            const words = textBeforeCursor.trim().split(/\s+/);
+            words[words.length - 1] = word;
+            
+            const newText = words.join(' ') + ' ' + textAfterCursor;
+            textInput.value = newText;
+            
+            // Set cursor position after the inserted word
+            const newCursorPos = words.join(' ').length + 1;
+            textInput.setSelectionRange(newCursorPos, newCursorPos);
+            textInput.focus();
+
+            stats.wordsAccepted++;
+            if (isCorrection) {
+                stats.corrections++;
+            }
+            updateStats();
+            updateCounts();
+            
+            // Clear suggestions briefly
+            suggestionsContainer.innerHTML = '<div class="suggestions-title"><span class="icon">✅</span><span>Word Accepted!</span></div><div class="empty-state">Continue typing...</div>';
+            setTimeout(displaySuggestions, 500);
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('suggestionsCount').textContent = stats.suggestions;
+            document.getElementById('correctionsCount').textContent = stats.corrections;
+            document.getElementById('wordsAccepted').textContent = stats.wordsAccepted;
+        }
+
+        // Handle text input
+        textInput.addEventListener('input', () => {
+            updateCounts();
+            clearTimeout(debounceTimer);
+            
+            // Show loading state
+            const loadingHTML = '<div class="suggestions-title"><span class="loading"></span><span>Thinking...</span></div>';
+            
+            // Debounce for 300ms
+            debounceTimer = setTimeout(() => {
+                displaySuggestions();
+            }, 300);
+        });
+
+        // Handle settings changes
+        document.getElementById('numSuggestions').addEventListener('change', displaySuggestions);
+        document.getElementById('spellCheck').addEventListener('change', displaySuggestions);
+
+        // Initialize
+        updateCounts();
+    </script>
+</body>
+</html>
